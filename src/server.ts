@@ -12,6 +12,7 @@ import { DatabaseSync } from "node:sqlite";
 import { execSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyTotals, type Item, type Totals } from "./verify.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -110,22 +111,13 @@ server.registerTool("vat_registry", {
 
 server.registerTool("verify_totals", {
   title: "Kontrola arytmetyki",
-  description: "Deterministyczne sprawdzenie arytmetyki faktury: netto + VAT = brutto oraz zgodność sum pozycji z RAZEM. Dodane po sesji demo, w której agent liczący 'w głowie' pomylił się o 90 zł — arytmetykę ma liczyć narzędzie, nie model.",
+  description: "Deterministyczna kontrola rachunkowa faktury: pozycje (ilość×cena, VAT wg stawki, netto+VAT=brutto) oraz zgodność sum pozycji z nagłówkiem. Dodane po sesji demo, w której agent liczący 'w głowie' pomylił się o 90 zł — arytmetykę ma liczyć narzędzie, nie model.",
   inputSchema: { id: z.string() },
 }, async ({ id }) => {
-  const row = db.prepare("SELECT * FROM invoices WHERE id = ?").get(id) as Record<string, unknown> | undefined;
+  const row = db.prepare("SELECT * FROM invoices WHERE id = ?").get(id) as
+    (Totals & { items_json: string }) | undefined;
   if (!row) return json({ error: `Brak faktury '${id}'` });
-  const items = JSON.parse(String(row.items_json)) as { net: number; vat: number; gross: number }[];
-  const r2 = (x: number) => Math.round(x * 100) / 100;
-  const near = (a: number, b: number) => Math.abs(a - b) <= 0.02;
-  const tNet = Number(row.total_net), tVat = Number(row.total_vat), tGross = Number(row.total_gross);
-  const sumNet = r2(items.reduce((a, i) => a + Number(i.net), 0));
-  const sumVat = r2(items.reduce((a, i) => a + Number(i.vat), 0));
-  const issues: string[] = [];
-  if (!near(tNet + tVat, tGross)) issues.push(`RAZEM: netto ${tNet} + VAT ${tVat} = ${r2(tNet + tVat)}, a brutto na fakturze ${tGross}`);
-  if (!near(sumNet, tNet)) issues.push(`suma pozycji netto ${sumNet} != RAZEM netto ${tNet}`);
-  if (!near(sumVat, tVat)) issues.push(`suma pozycji VAT ${sumVat} != RAZEM VAT ${tVat}`);
-  return json({ id, arithmetic_ok: issues.length === 0, issues });
+  return json({ id, ...verifyTotals(row, JSON.parse(row.items_json) as Item[]) });
 });
 
 server.registerTool("book_invoice", {
