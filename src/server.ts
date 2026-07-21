@@ -139,4 +139,4 @@ server.registerTool("book_invoice", {
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
-console.error("Serwer MCP 'ledger' nasluchuje na stdio (6 narzedzi)");
+console.error("Serwer MCP 'ledger' nasluchuje na stdio (7 narzedzi)");
