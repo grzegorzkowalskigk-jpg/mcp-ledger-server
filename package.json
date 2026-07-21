@@ -1,0 +1,22 @@
+{
+  "name": "mcp-ledger-server",
+  "version": "1.0.0",
+  "description": "Serwer MCP wystawiający księgę faktur jako narzędzia dla agentów AI (stdio, SQLite, zero zależności natywnych)",
+  "type": "module",
+  "scripts": {
+    "build-ledger": "tsx scripts/build-ledger.ts",
+    "start": "tsx src/server.ts",
+    "test": "tsx test/harness.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "tsx": "^4.23.1",
+    "typescript": "^7.0.2"
+  }
+}
