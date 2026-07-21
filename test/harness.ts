@@ -35,7 +35,7 @@ const call = async (name: string, args: Record<string, unknown>) => {
 
 // 1. narzędzia widoczne
 const tools = await client.listTools();
-check("tools/list: 6 narzedzi", tools.tools.length === 6, `jest ${tools.tools.length}`);
+check("tools/list: 7 narzedzi", tools.tools.length === 7, `jest ${tools.tools.length}`);
 
 // 2. kolejka i dane faktury
 const q = await call("queue_pending", { limit: 5 });
@@ -69,6 +69,14 @@ check("contractor_history: przed ksiegowaniem pusta", hist.booked_count === 0);
 await call("book_invoice", { id: "inv_001", decision: "auto", reason: "test: historia" });
 const hist2 = await call("contractor_history", { nip: String(inv1.seller_nip) });
 check("contractor_history: dominujacy format", hist2.dominant_number_format === "FV/####/##/####", hist2.dominant_number_format);
+
+// 6. arytmetyka deterministyczna (klucz: inv_002 i inv_008 = arithmetic, inv_001 czysta)
+const a2 = await call("verify_totals", { id: "inv_002" });
+check("verify_totals: inv_002 wykryta (10 zl)", a2.arithmetic_ok === false && a2.issues.length > 0);
+const a8 = await call("verify_totals", { id: "inv_008" });
+check("verify_totals: inv_008 wykryta (90 zl — blad agenta z demo)", a8.arithmetic_ok === false);
+const a1 = await call("verify_totals", { id: "inv_001" });
+check("verify_totals: inv_001 czysta bez alarmu", a1.arithmetic_ok === true, JSON.stringify(a1.issues));
 
 console.log(`\nWynik: ${passed} OK, ${failed} FAIL`);
 await client.close();

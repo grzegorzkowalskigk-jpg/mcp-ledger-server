@@ -29,8 +29,8 @@ const key: Entry[] = JSON.parse(readFileSync(LOCAL, "utf-8"));
 
 const db = new DatabaseSync(join(ROOT, "data", "ledger.db"));
 db.exec(`
+  DROP TABLE IF EXISTS decisions; -- dziecko przed rodzicem (FK do invoices)
   DROP TABLE IF EXISTS invoices;
-  DROP TABLE IF EXISTS decisions;
   DROP TABLE IF EXISTS registry;
   CREATE TABLE invoices (
     id TEXT PRIMARY KEY,

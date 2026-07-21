@@ -9,11 +9,32 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { DatabaseSync } from "node:sqlite";
+import { execSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const db = new DatabaseSync(join(ROOT, "data", "ledger.db"));
+
+/**
+ * Samonaprawa przy starcie: DatabaseSync tworzy pusty plik, jeśli bazy nie ma —
+ * bez seeda pierwsze wywołanie narzędzia kończyło się "no such table: invoices"
+ * (odkryte w sesji demo). Gdy brakuje schematu, księga buduje się automatycznie.
+ */
+function openLedger(): DatabaseSync {
+  const path = join(ROOT, "data", "ledger.db");
+  let d = new DatabaseSync(path);
+  const has = (d.prepare(
+    "SELECT COUNT(*) c FROM sqlite_master WHERE type = 'table' AND name = 'invoices'",
+  ).get() as { c: number }).c > 0;
+  if (!has) {
+    d.close();
+    execSync("npx tsx scripts/build-ledger.ts", { cwd: ROOT, stdio: "pipe" });
+    d = new DatabaseSync(path);
+    console.error("Ksiega byla pusta - zasilono automatycznie z data/answer_key.json");
+  }
+  return d;
+}
+const db = openLedger();
 
 const digits = (s: string) => String(s ?? "").replace(/\D/g, "");
 const numberFormat = (s: string) => String(s ?? "").replace(/\d/g, "#");
@@ -85,6 +106,26 @@ server.registerTool("vat_registry", {
     weights.reduce((a, w, i) => a + w * Number(d[i]), 0) % 11 === Number(d[9]);
   const hit = db.prepare("SELECT status FROM registry WHERE nip = ?").get(d) as { status: string } | undefined;
   return json({ nip: d, checksum_ok: checksumOk, vat_status: hit?.status ?? (checksumOk ? "Czynny" : "n/d"), source: "offline-mock" });
+});
+
+server.registerTool("verify_totals", {
+  title: "Kontrola arytmetyki",
+  description: "Deterministyczne sprawdzenie arytmetyki faktury: netto + VAT = brutto oraz zgodność sum pozycji z RAZEM. Dodane po sesji demo, w której agent liczący 'w głowie' pomylił się o 90 zł — arytmetykę ma liczyć narzędzie, nie model.",
+  inputSchema: { id: z.string() },
+}, async ({ id }) => {
+  const row = db.prepare("SELECT * FROM invoices WHERE id = ?").get(id) as Record<string, unknown> | undefined;
+  if (!row) return json({ error: `Brak faktury '${id}'` });
+  const items = JSON.parse(String(row.items_json)) as { net: number; vat: number; gross: number }[];
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  const near = (a: number, b: number) => Math.abs(a - b) <= 0.02;
+  const tNet = Number(row.total_net), tVat = Number(row.total_vat), tGross = Number(row.total_gross);
+  const sumNet = r2(items.reduce((a, i) => a + Number(i.net), 0));
+  const sumVat = r2(items.reduce((a, i) => a + Number(i.vat), 0));
+  const issues: string[] = [];
+  if (!near(tNet + tVat, tGross)) issues.push(`RAZEM: netto ${tNet} + VAT ${tVat} = ${r2(tNet + tVat)}, a brutto na fakturze ${tGross}`);
+  if (!near(sumNet, tNet)) issues.push(`suma pozycji netto ${sumNet} != RAZEM netto ${tNet}`);
+  if (!near(sumVat, tVat)) issues.push(`suma pozycji VAT ${sumVat} != RAZEM VAT ${tVat}`);
+  return json({ id, arithmetic_ok: issues.length === 0, issues });
 });
 
 server.registerTool("book_invoice", {
