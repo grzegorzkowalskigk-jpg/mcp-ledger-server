@@ -1,8 +1,8 @@
 /**
- * Deterministyczna kontrola rachunkowa faktury — wspólna dla narzędzia MCP
- * `verify_totals` i skryptu CLI. Liczy w groszach (całkowite), żeby uniknąć
- * błędów zmiennoprzecinkowych; na VAT pozycji dopuszcza 1 grosz różnicy
- * zaokrąglenia.
+ * EN: Deterministic invoice arithmetic check, shared by the MCP tool and the
+ * CLI. Works in integer grosze to avoid floating-point drift.
+ * PL: Deterministyczna kontrola rachunkowa faktury, wspolna dla narzedzia MCP
+ * i CLI. Liczy w calkowitych groszach, zeby uniknac bledow zmiennoprzecinkowych.
  */
 export type Item = {
   description: string;
@@ -19,6 +19,10 @@ export type Totals = { total_net: number; total_vat: number; total_gross: number
 const cents = (v: number) => Math.round(v * 100);
 const zl = (c: number) => (c / 100).toFixed(2);
 
+/**
+ * EN: Checks invoice totals against its line items; returns the mismatches.
+ * PL: Sprawdza sumy faktury wobec jej pozycji; zwraca niezgodnosci.
+ */
 export function verifyTotals(t: Totals, items: Item[]) {
   const issues: string[] = [];
   items.forEach((it, i) => {

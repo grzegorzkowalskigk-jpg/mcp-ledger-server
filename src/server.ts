@@ -1,9 +1,13 @@
 /**
- * Serwer MCP „księga jako narzędzia" — wystawia system księgowy agentom przez
- * Model Context Protocol (transport stdio). Dowolny klient MCP (Claude Code,
- * inspector, skrypt) dostaje te same narzędzia: podgląd kolejki, pełne dane
- * faktury, kontrolę duplikatów, historię kontrahenta, rejestr VAT i księgowanie
- * decyzji z dziennikiem audytowym.
+ * EN: MCP server exposing the accounting ledger as tools over stdio: queue
+ * preview, invoice detail, duplicate check, vendor history, VAT registry,
+ * totals verification and decision posting with an audit journal.
+ * PL: Serwer MCP wystawiajacy ksiege jako narzedzia po stdio: podglad kolejki,
+ * dane faktury, kontrola duplikatow, historia kontrahenta, rejestr VAT,
+ * kontrola sum i ksiegowanie decyzji z dziennikiem audytowym.
+ *
+ * Usage / Uruchomienie: npx tsx src/server.ts
+ * Details on fixes / Szczegoly poprawek: CHANGELOG.md
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -17,9 +21,11 @@ import { verifyTotals, type Item, type Totals } from "./verify.ts";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
- * Samonaprawa przy starcie: DatabaseSync tworzy pusty plik, jeśli bazy nie ma —
- * bez seeda pierwsze wywołanie narzędzia kończyło się "no such table: invoices"
- * (odkryte w sesji demo). Gdy brakuje schematu, księga buduje się automatycznie.
+ * EN: Opens the ledger database and rebuilds it when the schema is missing,
+ * so the first tool call cannot fail on an empty file.
+ * PL: Otwiera baze ksiegi i odbudowuje ja, gdy brakuje schematu, zeby
+ * pierwsze wywolanie narzedzia nie trafilo na pusty plik.
+ * CHANGELOG.md v1.0.0 (#1)
  */
 function openLedger(): DatabaseSync {
   const path = join(ROOT, "data", "ledger.db");

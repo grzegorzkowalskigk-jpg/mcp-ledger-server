@@ -1,7 +1,10 @@
 /**
- * Harness (faza 2): skryptowy klient MCP łączy się z serwerem przez stdio
- * i sprawdza każde narzędzie asercjami wg klucza odpowiedzi z korpusu.
- * Fałszywy wynik któregokolwiek narzędzia = FAIL całego przebiegu.
+ * EN: Test harness: a scripted MCP client connects over stdio and asserts every
+ * tool against the answer key. One wrong result fails the whole run.
+ * PL: Harness testowy: skryptowy klient MCP laczy sie po stdio i sprawdza kazde
+ * narzedzie wobec klucza odpowiedzi. Jeden bledny wynik oblewa caly przebieg.
+ *
+ * Usage / Uruchomienie: npm test
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";

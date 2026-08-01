@@ -1,9 +1,10 @@
 /**
- * CLI dla verify_totals — ta sama logika co narzędzie MCP (src/verify.ts),
- * do użycia gdy działająca instancja serwera nie wystawia jeszcze narzędzia
- * (np. została uruchomiona przed jego dodaniem).
+ * EN: CLI for verify_totals - the same logic as the MCP tool, for use when a
+ * running server instance does not expose the tool yet.
+ * PL: CLI dla verify_totals - ta sama logika co narzedzie MCP, do uzycia gdy
+ * dzialajaca instancja serwera nie wystawia jeszcze tego narzedzia.
  *
- *   npx tsx scripts/verify-totals.ts inv_011 inv_012 ...
+ * Usage / Uruchomienie: npx tsx scripts/verify-totals.ts <id faktury>...
  */
 import { DatabaseSync } from "node:sqlite";
 import { dirname, join } from "node:path";

@@ -1,10 +1,10 @@
 /**
- * Budowa księgi (SQLite) z korpusu 60 faktur — wspólne dane z agent-team-n8n.
+ * EN: Builds the SQLite ledger from the 60-invoice corpus: an incoming queue,
+ * a decision journal for audit and a mock VAT registry.
+ * PL: Buduje ksiege SQLite z korpusu 60 faktur: kolejke przychodzacych,
+ * dziennik decyzji na potrzeby audytu i atrape rejestru VAT.
  *
- * Model danych odzwierciedla system księgowy:
- * - invoices: kolejka przychodzących dokumentów (booked=0) — agent księguje po kolei,
- * - decisions: dziennik decyzji (audyt: kto/kiedy/dlaczego),
- * - registry: mock rejestru podatników VAT (biała lista jak w poprzednich projektach).
+ * Usage / Uruchomienie: npx tsx scripts/build-ledger.ts
  */
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, readFileSync, copyFileSync, existsSync } from "node:fs";
